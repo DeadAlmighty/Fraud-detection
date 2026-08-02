@@ -17,7 +17,11 @@ import joblib
 from sklearn.model_selection import StratifiedKFold, RandomizedSearchCV
 from imblearn.over_sampling import SMOTE
 import xgboost as xgb
-import lightgbm as lgb
+
+try:
+    import lightgbm as lgb
+except ImportError:
+    lgb = None
 
 from . import config
 
@@ -70,12 +74,18 @@ def train_lightgbm(X_bal, y_bal):
     the known crash, and we catch any remaining failure so the rest of the
     pipeline still runs. Returns the model, or None if it could not train.
     """
+    if lgb is None:
+        print("[lightgbm] SKIPPED - package is not installed.")
+        return None
+
     try:
-        # to_numpy() hands LightGBM a plain array (avoids a pandas->C crash)
-        X = X_bal.to_numpy() if hasattr(X_bal, "to_numpy") else X_bal
-        y = y_bal.to_numpy() if hasattr(y_bal, "to_numpy") else y_bal
-        clf = lgb.LGBMClassifier(n_estimators=400, learning_rate=0.05,
-                                 random_state=config.RANDOM_STATE, n_jobs=1)
+        import numpy as np
+        X = np.ascontiguousarray(X_bal, dtype=np.float32)
+        y = np.ascontiguousarray(y_bal, dtype=np.int32)
+        clf = lgb.LGBMClassifier(n_estimators=200, max_depth=6, learning_rate=0.05,
+                                 random_state=config.RANDOM_STATE, n_jobs=1,
+                                 num_threads=1, force_col_wise=True,
+                                 free_raw_data=False, verbose=-1)
         clf.fit(X, y)
         joblib.dump(clf, config.LGB_MODEL)
         print(f"[lightgbm] saved -> {config.LGB_MODEL.name}")

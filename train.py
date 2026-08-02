@@ -43,22 +43,24 @@ def main(quick=False):
     # Step 3: supervised classifiers on SMOTE-balanced data
     X_bal, y_bal = mc.balance_with_smote(X_train, y_train)
 
-    xgb_model = mc.train_xgboost(X_bal, y_bal, quick=quick)
-    xgb_proba = xgb_model.predict_proba(X_test)[:, 1]
-    xgb_pred = (xgb_proba >= 0.5).astype(int)
-    rows.append(ev.score_from_labels("XGBoost", y_test, xgb_pred, xgb_proba))
-    ev.confusion_png("XGBoost", y_test, xgb_pred)
-    scored_curves.append(("XGBoost", y_test, xgb_proba))
-
     lgb_model = mc.train_lightgbm(X_bal, y_bal)
     if lgb_model is not None:
-        lgb_proba = lgb_model.predict_proba(X_test)[:, 1]
+        import numpy as np
+        X_test_c = np.ascontiguousarray(X_test, dtype=np.float32)
+        lgb_proba = lgb_model.predict_proba(X_test_c, num_threads=1)[:, 1]
         lgb_pred = (lgb_proba >= 0.5).astype(int)
         rows.append(ev.score_from_labels("LightGBM", y_test, lgb_pred, lgb_proba))
         ev.confusion_png("LightGBM", y_test, lgb_pred)
         scored_curves.append(("LightGBM", y_test, lgb_proba))
     else:
         print("[train] Continuing without LightGBM (see message above).")
+
+    xgb_model = mc.train_xgboost(X_bal, y_bal, quick=quick)
+    xgb_proba = xgb_model.predict_proba(X_test)[:, 1]
+    xgb_pred = (xgb_proba >= 0.5).astype(int)
+    rows.append(ev.score_from_labels("XGBoost", y_test, xgb_pred, xgb_proba))
+    ev.confusion_png("XGBoost", y_test, xgb_pred)
+    scored_curves.append(("XGBoost", y_test, xgb_proba))
 
     # Step 4: unsupervised anomaly detectors (trained on ORIGINAL, not SMOTE)
     iforest = ma.train_isolation_forest(X_train, y_train)

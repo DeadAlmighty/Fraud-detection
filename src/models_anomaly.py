@@ -69,7 +69,7 @@ def train_autoencoder(X_train, y_train, epochs=10, batch_size=256):
 
     # features -> 14 -> 7 (bottleneck) -> 14 -> features
     ae = MLPRegressor(hidden_layer_sizes=(14, 7, 14), activation="relu",
-                      solver="adam", max_iter=max(30, epochs * 3),
+                      solver="adam", max_iter=max(150, epochs * 15),
                       random_state=config.RANDOM_STATE, early_stopping=True)
     ae.fit(X_normal, X_normal)
 

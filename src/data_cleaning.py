@@ -48,28 +48,30 @@ def clean(df):
     return df
 
 
-def preprocess(df, fit_scaler=True):
+def preprocess_and_split(df):
     """
-    Scale Amount and Time. Returns (X, y, scaler).
-    If fit_scaler is False you must pass an already-fitted scaler via load_scaler.
+    Split clean dataframe into train and test sets, then scale Amount and Time
+    using ONLY the training set fit to prevent data leakage.
+    Returns (X_train, X_test, y_train, y_test).
     """
     df = df.copy()
-    scaler = StandardScaler()
-    df[["Amount", "Time"]] = scaler.fit_transform(df[["Amount", "Time"]])
     X = df.drop("Class", axis=1)
     y = df["Class"]
-    joblib.dump(scaler, config.SCALER)
-    joblib.dump(list(X.columns), config.FEATURE_NAMES)
-    print(f"[preprocess] scaled Amount+Time; saved scaler and {len(X.columns)} feature names")
-    return X, y, scaler
 
-
-def split(X, y):
-    """Train/test split that keeps the fraud percentage identical in both sets."""
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=config.TEST_SIZE,
         random_state=config.RANDOM_STATE, stratify=y,
     )
+
+    scaler = StandardScaler()
+    X_train = X_train.copy()
+    X_test = X_test.copy()
+    X_train[["Amount", "Time"]] = scaler.fit_transform(X_train[["Amount", "Time"]])
+    X_test[["Amount", "Time"]] = scaler.transform(X_test[["Amount", "Time"]])
+
+    joblib.dump(scaler, config.SCALER)
+    joblib.dump(list(X.columns), config.FEATURE_NAMES)
+    print(f"[preprocess] scaled Amount+Time on X_train; saved scaler and {len(X.columns)} feature names")
     print(f"[split] train={X_train.shape}  test={X_test.shape}")
     return X_train, X_test, y_train, y_test
 
@@ -77,8 +79,7 @@ def split(X, y):
 def get_clean_split():
     """Convenience: run the whole cleaning pipeline and return the split."""
     df = clean(load_raw())
-    X, y, _ = preprocess(df)
-    return split(X, y)
+    return preprocess_and_split(df)
 
 
 if __name__ == "__main__":

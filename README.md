@@ -1,125 +1,125 @@
-# Fraud Detection System
+# Credit Card Fraud Detection
 
-Detect fraudulent credit card transactions in highly imbalanced financial data,
-using both **supervised classification** and **unsupervised anomaly detection**,
-with explainability and an interactive dashboard.
+An internship-ready fraud detection project for highly imbalanced credit card
+transaction data. It combines supervised classification, anomaly detection,
+clear evaluation metrics, explainability, and a Streamlit dashboard for live
+transaction scoring.
 
+## What This Project Shows
 
+| Requirement | Implementation |
+| --- | --- |
+| Fraud classification | XGBoost trained on SMOTE-balanced data |
+| Anomaly detection | Isolation Forest and Autoencoder baselines |
+| Class imbalance handling | SMOTE is applied only to the training split |
+| Proper evaluation | Precision, recall, F1, AUC-ROC, and PR-AUC |
+| Explainability | SHAP summary plot for the XGBoost model |
+| Presentation dashboard | Warm, compact Streamlit app with model comparison and scoring |
 
-## What this project does (against the brief)
+## Project Structure
 
-| Guideline | How it's covered |
-|-----------|------------------|
-| Anomaly detection **or** classification (Isolation Forest, Autoencoders) | Both: XGBoost (classification) **and** Isolation Forest + Autoencoder (anomaly) |
-| Handle class imbalance (SMOTE) | SMOTE on the training set; anomaly models trained on the natural distribution |
-| Metrics: F1-score, AUC-ROC | F1, AUC-ROC **and** PR-AUC, precision, recall for every model |
-| Explainability | SHAP summary showing which features push a prediction toward fraud |
-
-## Project structure — one file per job
-
-```
+```text
 fraud-detection/
-├── src/
-│   ├── config.py                  # all paths + settings in one place
-│   ├── data_cleaning.py           # STEP 1: load, clean, scale, split
-│   ├── eda.py                     # STEP 2: exploratory plots
-│   ├── models_classification.py   # STEP 3: SMOTE + XGBoost (+ optional LightGBM)
-│   ├── models_anomaly.py          # STEP 4: Isolation Forest + Autoencoder
-│   └── evaluation.py              # STEP 5: metrics, curves, SHAP, results table
-├── notebooks/
-│   ├── 01_exploratory_data_analysis.ipynb    # the EDA story, cell by cell
-│   ├── 02_cleaning_and_preprocessing.ipynb   # cleaning, scaling, the split
-│   ├── 03_modeling.ipynb                     # SMOTE + training the models
-│   └── 04_evaluation.ipynb                   # scoring, curves, SHAP, comparison
-├── train.py                       # runs the whole pipeline end-to-end
-├── app.py                         # Streamlit dashboard (5 tabs)
-├── requirements.txt
-├── docs/images/                   # screenshots used in this README
-├── creditcard.csv                 # dataset — you download this (git-ignored)
-├── artifacts/                     # trained models + results.csv (git-ignored)
-└── figures/                       # generated plots: confusion, ROC, SHAP (git-ignored)
+|-- app.py                         # Streamlit dashboard
+|-- train.py                       # End-to-end training pipeline
+|-- requirements.txt               # Python dependencies
+|-- creditcard.csv                 # Dataset, kept out of git
+|-- artifacts/                     # Trained models and result tables
+|-- figures/                       # Generated EDA, metrics, and SHAP plots
+|-- notebooks/
+|   |-- 01_exploratory_data_analysis.ipynb
+|   |-- 02_cleaning_and_preprocessing.ipynb
+|   |-- 03_modeling.ipynb
+|   `-- 04_evaluation.ipynb
+`-- src/
+    |-- config.py                  # Shared paths and settings
+    |-- data_cleaning.py           # Loading, cleaning, scaling, splitting
+    |-- eda.py                     # EDA plots
+    |-- models_classification.py   # SMOTE, XGBoost, optional LightGBM
+    |-- models_anomaly.py          # Isolation Forest and Autoencoder
+    `-- evaluation.py              # Metrics, curves, SHAP, result table
 ```
-
-Each `src/` file has a single responsibility, so you can read one part without
-wading through everything. `train.py` wires them together.
-
-## The `artifacts/` and `figures/` folders
-
-`train.py` writes its output into two folders:
-
-```
-artifacts/
-├── xgboost_model.joblib          # trained XGBoost classifier
-├── isolation_forest.joblib       # trained Isolation Forest
-├── autoencoder.joblib            # trained autoencoder (scikit-learn MLP)
-├── autoencoder_threshold.joblib  # error threshold that flags fraud
-├── scaler.joblib                 # the fitted Amount/Time scaler
-├── feature_names.joblib          # column order the models expect
-└── results.csv                   # the model comparison table
-```
-
-**Why they look empty on a fresh copy:** `artifacts/`, `figures/`, and
-`creditcard.csv` are listed in `.gitignore`, because trained models and the dataset
-shouldn't live in git. So a fresh clone/download starts with these empty — that's
-expected. **Run `python train.py` and they fill up automatically.** The dashboard
-reads from them, so train before launching the app.
 
 ## Dataset
 
+Use the Kaggle dataset:
 [Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
-(ULB) — ~150 MB, 284,807 transactions, 0.17% fraud. Download `creditcard.csv`
-into this folder (git-ignored).
 
-**Primary citation (for a paper):** Dal Pozzolo, A., Caelen, O., Johnson, R.A.,
-Bontempi, G. (2015). *Calibrating Probability with Undersampling for Unbalanced
-Classification.* IEEE Symposium Series on Computational Intelligence.
+Place `creditcard.csv` in the project root. The dataset has 284,807
+transactions, and only about 0.17% are fraud, which makes accuracy a poor
+headline metric.
 
-## How to run
+Primary citation:
+Dal Pozzolo, A., Caelen, O., Johnson, R.A., Bontempi, G. (2015).
+*Calibrating Probability with Undersampling for Unbalanced Classification.*
+IEEE Symposium Series on Computational Intelligence.
+
+## How To Run
 
 ```bash
 pip install -r requirements.txt
-# put creditcard.csv in this folder
-
-python train.py          # cleans data, trains the models, saves plots + table
-#   python train.py --quick   # faster run for a quick test
-
-# launch the dashboard (use the second form if "streamlit" isn't on your PATH):
+python train.py
 streamlit run app.py
-python -m streamlit run app.py
 ```
 
-Running `train.py` fills `artifacts/` (models) and `figures/` (plots), which the
-dashboard then displays.
+For a faster smoke test:
 
-## Models — what runs, and two honest notes
+```bash
+python train.py --quick
+```
 
-- **XGBoost** — the strongest model here (AUC-ROC ≈ 0.97). Trained on SMOTE-balanced data.
-- **Isolation Forest** — unsupervised anomaly detector, trained on the natural distribution.
-- **Autoencoder** — unsupervised; learns to reconstruct "normal" transactions and
-  flags the ones it rebuilds badly. Implemented with scikit-learn's `MLPRegressor`
-  (a neural net) rather than TensorFlow, so it needs no heavy GPU libraries and
-  installs cleanly on any machine.
-- **LightGBM** — included as an optional second classifier. Its compiled Windows
-  binary crashes on some CPUs; if that happens the pipeline **skips it and keeps
-  going** rather than failing, so you still get a full comparison. Uncomment it in
-  `requirements.txt` to try it.
+`train.py` creates:
 
-## Metrics — why not accuracy?
+```text
+artifacts/
+|-- xgboost_model.joblib
+|-- isolation_forest.joblib
+|-- autoencoder.joblib
+|-- autoencoder_threshold.joblib
+|-- scaler.joblib
+|-- feature_names.joblib
+`-- results.csv
 
-Fraud is <0.2% of rows, so a model that always says "not fraud" scores 99.8%
-accuracy and catches nothing. This project leads with **F1**, **AUC-ROC** and
-**PR-AUC**, which reflect real detection performance on rare events.
+figures/
+|-- eda_class_balance.png
+|-- eda_amount_distribution.png
+|-- eda_correlation.png
+|-- roc_pr_curves.png
+|-- shap_summary.png
+`-- cm_*.png
+```
 
-## Methods & citations
+## Dashboard Flow For Presentation
 
-- **SMOTE:** Chawla et al. (2002), *SMOTE: Synthetic Minority Over-sampling
+1. Start with **Overview** to explain why fraud detection is an imbalanced
+   learning problem.
+2. Use **EDA** to show that fraud is rare and the amount distribution differs.
+3. Use **Model comparison** to explain why F1 and PR-AUC are more useful than
+   accuracy.
+4. Use **Explainability** to show that SHAP makes the XGBoost model auditable.
+5. Use **Try it** to score a transaction or upload a CSV for batch scoring.
+
+## Model Notes
+
+XGBoost is the main supervised model and usually performs best on this dataset.
+Isolation Forest and Autoencoder are included to show anomaly detection methods
+that can still be useful when labeled fraud examples are limited.
+
+LightGBM is optional because its compiled Windows package can be unreliable on
+some machines. The training pipeline skips it gracefully when it is unavailable.
+To try it, uncomment the LightGBM line in `requirements.txt`.
+
+## Methods And Citations
+
+- SMOTE: Chawla et al. (2002), *SMOTE: Synthetic Minority Over-sampling
   Technique*, JAIR 16:321-357.
-- **Isolation Forest:** Liu, Ting, Zhou (2008), *Isolation Forest*, IEEE ICDM.
-- **XGBoost:** Chen & Guestrin (2016), *XGBoost: A Scalable Tree Boosting System*, KDD.
-- **SHAP:** Lundberg & Lee (2017), *A Unified Approach to Interpreting Model
+- Isolation Forest: Liu, Ting, Zhou (2008), *Isolation Forest*, IEEE ICDM.
+- XGBoost: Chen and Guestrin (2016), *XGBoost: A Scalable Tree Boosting
+  System*, KDD.
+- SHAP: Lundberg and Lee (2017), *A Unified Approach to Interpreting Model
   Predictions*, NeurIPS.
 
-## Tech stack
+## Tech Stack
 
-Python, pandas, scikit-learn, imbalanced-learn, XGBoost, SHAP, Streamlit.
-(Autoencoder uses scikit-learn's MLPRegressor; LightGBM optional.)
+Python, pandas, scikit-learn, imbalanced-learn, XGBoost, SHAP, matplotlib,
+seaborn, joblib, and Streamlit.
